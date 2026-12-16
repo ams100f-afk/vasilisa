@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>С 17-летием, Василиса!</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            background-color: #121224;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 430px;
+            height: 100vh;
+            max-height: 780px;
+            background: #1e2746;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0,0,0,0.7);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(20, 28, 54, 0.94);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+            text-align: center;
+            z-index: 10;
+            transition: opacity 0.35s;
+        }
+        .hidden {
+            display: none !important;
+        }
+        h1 {
+            font-size: 26px;
+            color: #f39c12;
+            margin-bottom: 12px;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+        }
+        h2 {
+            font-size: 20px;
+            color: #f1c40f;
+            margin-bottom: 12px;
+        }
+        p {
+            font-size: 15px;
+            line-height: 1.45;
+            margin-bottom: 16px;
+            color: #ecf0f1;
+        }
+        .btn {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: #fff;
+            border: none;
+            padding: 14px 28px;
+            font-size: 17px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(243, 156, 18, 0.4);
+            transition: transform 0.1s, background 0.2s;
+            margin-top: 8px;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        #sound-toggle {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* Этап 1: Викторина ПДД */
+        .quiz-card {
+            background: #273459;
+            padding: 18px;
+            border-radius: 18px;
+            width: 100%;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+            margin-bottom: 12px;
+        }
+        .quiz-option {
+            display: block;
+            width: 100%;
+            background: #34495e;
+            color: #fff;
+            border: 2px solid transparent;
+            padding: 12px 14px;
+            margin: 8px 0;
+            border-radius: 12px;
+            font-size: 14px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quiz-option:hover {
+            background: #3d566e;
+        }
+        .quiz-option.correct {
+            background: #27ae60;
+            border-color: #2ecc71;
+        }
+        .quiz-option.wrong {
+            background: #c0392b;
+            border-color: #e74c3c;
+        }
+        #quiz-feedback {
+            min-height: 42px;
+            font-size: 14px;
+            color: #f1c40f;
+            margin-top: 6px;
+        }
+        /* Этап 2: Отбить подачу */
+        .serve-arena {
+            position: relative;
+            width: 100%;
+            height: 280px;
+            background: linear-gradient(180deg, #2980b9 0%, #3498db 55%, #e67e22 55%, #d35400 100%);
+            border-radius: 18px;
+            overflow: hidden;
+            margin: 12px 0;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+        .net {
+            position: absolute;
+            top: 52%;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background: repeating-linear-gradient(90deg, #fff, #fff 8px, transparent 8px, transparent 16px);
+            border-top: 2px solid #fff;
+        }
+        .target-ring {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90px;
+            height: 90px;
+            border: 4px dashed rgba(255, 255, 255, 0.85);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #fff;
+            font-weight: bold;
+        }
+        #serve-ball {
+            position: absolute;
+            left: 50%;
+            top: 20px;
+            transform: translateX(-50%) scale(0.4);
+            font-size: 56px;
+            cursor: pointer;
+            transition: transform 0.05s;
+        }
+        /* Этап 3: Волейбольный челлендж (набивание) */
+        #juggle-screen {
+            background: transparent;
+            pointer-events: none;
+            justify-content: space-between;
+            padding-top: 55px;
+            padding-bottom: 24px;
+        }
+        .juggle-header {
+            background: rgba(20, 28, 54, 0.88);
+            padding: 12px 18px;
+            border-radius: 16px;
+            width: 100%;
+            pointer-events: auto;
+        }
+        .secret-phrase {
+            font-size: 19px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: #2ecc71;
+            margin-top: 8px;
+            min-height: 28px;
+            word-break: break-word;
+        }
+        /* Этап 4: HUD для раннера */
+        #hud {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            right: 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 16px;
+            font-weight: bold;
+            z-index: 15;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 9px 14px;
+            border-radius: 20px;
+        }
+        /* Этап 5: Финальная открытка + фейерверк внизу */
+        #final-screen {
+            background: rgba(12, 16, 33, 0.78);
+            justify-content: flex-start;
+            padding-top: 55px;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.96);
+            color: #2c3e50;
+            padding: 24px 20px;
+            border-radius: 22px;
+            box-shadow: 0 12px 35px rgba(0,0,0,0.6);
+            width: 94%;
+            z-index: 20;
+            animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .card h2 {
+            color: #e67e22;
+            font-size: 23px;
+            margin-bottom: 12px;
+        }
+        .card p {
+            color: #2c3e50;
+            font-size: 17px;
+            line-height: 1.5;
+            white-space: pre-line;
+            margin-bottom: 0;
+        }
+        #fireworks-canvas {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 55%;
+            z-index: 15;
+            pointer-events: none;
+        }
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <button id="sound-toggle" onclick="toggleSound()" title="Звук">🔊</button>
+
+    <!-- Общий игровой Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- ЭКРАН 0: Приветствие -->
+    <div id="intro-screen" class="screen">
+        <h1>Квест для Василисы: 17 лет! 🎉</h1>
+        <p>Чтобы открыть главный праздничный сюрприз, тебе предстоит пройти <b>4 испытания</b> на знание дорог и волейбольное мастерство!</p>
+        <p style="font-size: 14px; color: #bdc3c7;">1. Шуточный экзамен по ПДД<br>2. Приём сложной подачи<br>3. Волейбольный челлендж (17 набиваний)<br>4. Финальный заезд на учебной машине</p>
+        <p style="font-size: 13px; color: #f1c40f; margin-top: -6px;">Если не удаётся пройти квест, спроси у Папы хитрость 😉</p>
+        <button class="btn" onclick="startQuiz()">Начать квест! 🚀</button>
+    </div>
+
+    <!-- ЭКРАН 1: Шуточный экзамен по ПДД -->
+    <div id="quiz-screen" class="screen hidden">
+        <h1>Этап 1: Экзамен в автошколе 🚦</h1>
+        <p style="font-size: 14px; margin-bottom: 8px;">Вопрос <span id="q-num">1</span> из 3 (осторожно, с подвохом!)</p>
+        <div class="quiz-card">
+            <h2 id="q-text" style="font-size: 17px; color: #fff;"></h2>
+            <div id="q-options"></div>
+        </div>
+        <div id="quiz-feedback"></div>
+    </div>
+
+    <!-- ЭКРАН 2: Отбить подачу -->
+    <div id="serve-screen" class="screen hidden">
+        <h1>Этап 2: Приём подачи! 🏐</h1>
+        <p>Соперник подаёт прямо в тебя! Нажми на мяч или на экран в тот момент, когда он окажется <b>внутри мишени</b>!</p>
+        <div class="serve-arena" id="serve-arena" onmousedown="hitServe()" ontouchstart="hitServe()">
+            <div class="net"></div>
+            <div class="target-ring" id="target-ring">ЖМИ ТУТ!</div>
+            <div id="serve-ball">🏐</div>
+        </div>
+        <p id="serve-status" style="font-weight: bold; color: #f1c40f;">Готовься... Мяч летит!</p>
+    </div>
+
+    <!-- ЭКРАН 3: Волейбольный челлендж (Набивание 17 раз) -->
+    <div id="juggle-screen" class="screen hidden">
+        <div class="juggle-header">
+            <h2 style="margin-bottom: 4px;" id="juggle-title" onclick="secretTitleTap()">Этап 3: Набей мяч 17 раз! 🏐</h2>
+            <p style="font-size: 13px; margin-bottom: 4px;">Тапай по мячу, чтобы не дать ему упасть. Каждый удар открывает букву!</p>
+            <div>Удары: <b><span id="juggle-count">0</span> / 17</b></div>
+            <div class="secret-phrase" id="secret-phrase">_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _</div>
+        </div>
+
+        <div id="cake-transform-msg" class="hidden" style="background: rgba(20,28,54,0.94); padding: 20px; border-radius: 20px; pointer-events: auto; z-index: 25;">
+            <div style="font-size: 70px;">🎂</div>
+            <h2>17 ударов! Мяч стал тортом!</h2>
+            <p>Теперь садись за руль учебной машины для финального заезда!</p>
+            <button class="btn" onclick="startRunner()">В машину! 🚗</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 4: HUD для Раннера -->
+    <div id="hud" class="hidden">
+        <span>🎁 Собрано: <span id="runner-score">0</span> / 17</span>
+        <span id="runner-badge" onclick="secretRunnerTap()">🚗 Ученик</span>
+    </div>
+
+    <!-- ЭКРАН 5: Финальная открытка и фейерверк внизу -->
+    <div id="final-screen" class="screen hidden">
+        <div class="card">
+            <h2>С 17-летием, Василиса! 🥳</h2>
+            <p id="final-message"></p>
+        </div>
+        <canvas id="fireworks-canvas"></canvas>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // 👇 ТЕКСТ ПОЗДРАВЛЕНИЯ (МОЖЕШЬ ДОПОЛНИТЬ ЕГО СВОИМИ СЛОВАМИ) 👇
+    // =========================================================================
+    const CONGRATS_TEXT = `С днём рождения! 😘 🥰 💋 `;
+    // =========================================================================
+
+    document.getElementById('final-message').innerText = CONGRATS_TEXT;
+
+    // =========================================================================
+    // 🔊 ЗВУКОВЫЕ ЭФФЕКТЫ (WEB AUDIO API)
+    // =========================================================================
+    let sfxCtx = null;
+    let soundEnabled = true;
+
+    function initSfx() {
+        if (!sfxCtx) {
+            sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (sfxCtx.state === 'suspended') sfxCtx.resume();
+    }
+
+    function toggleSound() {
+        soundEnabled = !soundEnabled;
+        document.getElementById('sound-toggle').innerText = soundEnabled ? '🔊' : '🔇';
+    }
+
+    function playTone(freqStart, freqEnd, duration, type = 'sine', vol = 0.15) {
+        if (!soundEnabled || !sfxCtx) return;
+        const now = sfxCtx.currentTime;
+        const osc = sfxCtx.createOscillator();
+        const gain = sfxCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(sfxCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+    }
+
+    function playSuccessSound() {
+        playTone(523.25, 783.99, 0.18, 'triangle', 0.2);
+    }
+
+    function playErrorSound() {
+        playTone(180, 90, 0.28, 'sawtooth', 0.2);
+    }
+
+    function playBallHitSound(pitchBoost = 0) {
+        playTone(320 + pitchBoost * 15, 620 + pitchBoost * 20, 0.14, 'triangle', 0.22);
+    }
+
+    function playFireworkBoom() {
+        if (!soundEnabled || !sfxCtx) return;
+        const bufferSize = sfxCtx.sampleRate * 0.35;
+        const buffer = sfxCtx.createBuffer(1, bufferSize, sfxCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = sfxCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = sfxCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(450, sfxCtx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(80, sfxCtx.currentTime + 0.35);
+
+        const gain = sfxCtx.createGain();
+        gain.gain.setValueAtTime(0.14, sfxCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, sfxCtx.currentTime + 0.35);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(sfxCtx.destination);
+        noise.start();
+    }
+
+    // =========================================================================
+    // CANVAS И НАСТРОЙКА РАЗМЕРОВ
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('game-container');
+
+    let width, height, laneWidth;
+    function resize() {
+        width = container.clientWidth;
+        height = container.clientHeight;
+        canvas.width = width;
+        canvas.height = height;
+        laneWidth = width / 3;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let currentMode = 'intro'; // intro | quiz | serve | juggle | runner | final
+
+    // =========================================================================
+    // ЭТАП 1: ШУТОЧНЫЙ ЭКЗАМЕН ПО ПДД (3 ВОПРОСА С ПОДВОХОМ)
+    // =========================================================================
+    const quizQuestions = [
+        {
+            q: "1. Вы подъехали к перекрёстку, а впереди на дорогу выкатился волейбольный мяч. Ваши действия?",
+            options: [
+                "Включить аварийку, выйти и сделать идеальную подачу",
+                "Сбавить скорость и пропустить мяч (за ним может выбежать игрок!)",
+                "Посигналить мячу, чтобы он уступил дорогу"
+            ],
+            correct: 1,
+            comment: "Верно! Безопасность превыше всего, но подачу мы ещё отработаем!"
+        },
+        {
+            q: "2. Что означает знак «У» на крыше вашей учебной машины сегодня?",
+            options: [
+                "«Ура, мне сегодня 17 лет!»",
+                "«Уверенный водитель»",
+                "«Учебное транспортное средство» (но первый вариант тоже правда!)"
+            ],
+            correct: 2,
+            comment: "Точно! Официально — учебное, а по факту — праздничный экипаж!"
+        },
+        {
+            q: "3. Инструктор говорит: «На ближайшем перекрёстке поворачиваем направо». Где нужно повернуть?",
+            options: [
+                "Прямо сейчас в ближайший сугроб",
+                "На первом же перекрёстке направо, включив поворотник",
+                "Налево, чтобы проверить реакцию инструктора"
+            ],
+            correct: 1,
+            comment: "Экзамен по теории сдан блестяще! Переходим к практике на площадке!"
+        }
+    ];
+
+    let qIndex = 0;
+
+    function startQuiz() {
+        initSfx();
+        playSuccessSound();
+        document.getElementById('intro-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        qIndex = 0;
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const item = quizQuestions[qIndex];
+        document.getElementById('q-num').innerText = qIndex + 1;
+        document.getElementById('q-text').innerText = item.q;
+        document.getElementById('quiz-feedback').innerText = "";
+        const optBox = document.getElementById('q-options');
+        optBox.innerHTML = "";
+
+        item.options.forEach((optText, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'quiz-option';
+            btn.innerText = optText;
+            btn.onclick = () => checkAnswer(idx, btn);
+            optBox.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIdx, btnElement) {
+        const item = quizQuestions[qIndex];
+        const feedback = document.getElementById('quiz-feedback');
+        if (selectedIdx === item.correct) {
+            btnElement.classList.add('correct');
+            feedback.innerText = item.comment;
+            playSuccessSound();
+            Array.from(document.getElementById('q-options').children).forEach(b => b.disabled = true);
+            setTimeout(() => {
+                qIndex++;
+                if (qIndex < quizQuestions.length) {
+                    renderQuestion();
+                } else {
+                    startServeMiniGame();
+                }
+            }, 1300);
+        } else {
+            btnElement.classList.add('wrong');
+            feedback.innerText = "Инструктор схватился за руль! Попробуй другой вариант 😅";
+            playErrorSound();
+        }
+    }
+
+    // =========================================================================
+    // ЭТАП 2: ОТБИТЬ ПОДАЧУ
+    // =========================================================================
+    let serveProgress = 0;
+    let serveActive = false;
+    let serveAnimId = null;
+
+    function startServeMiniGame() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('serve-screen').classList.remove('hidden');
+        launchServeBall();
+    }
+
+    function launchServeBall() {
+        serveProgress = 0;
+        serveActive = true;
+        document.getElementById('serve-status').innerText = "Мяч летит! Жми, когда он будет в круге!";
+        const ballEl = document.getElementById('serve-ball');
+
+        function animateServe() {
+            if (!serveActive) return;
+            serveProgress += 0.014;
+            if (serveProgress > 1.15) {
+                playErrorSound();
+                document.getElementById('serve-status').innerText = "Мяч улетел в аут! Подаём ещё раз...";
+                serveActive = false;
+                setTimeout(launchServeBall, 900);
+                return;
+            }
+            const topPos = 15 + serveProgress * 175;
+            const scale = 0.4 + serveProgress * 0.85;
+            ballEl.style.top = topPos + 'px';
+            ballEl.style.transform = `translateX(-50%) scale(${scale})`;
+            serveAnimId = requestAnimationFrame(animateServe);
+        }
+        serveAnimId = requestAnimationFrame(animateServe);
+    }
+
+    function hitServe() {
+        if (!serveActive) return;
+        if (serveProgress >= 0.72 && serveProgress <= 1.02) {
+            serveActive = false;
+            cancelAnimationFrame(serveAnimId);
+            playBallHitSound(5);
+            document.getElementById('serve-status').innerText = "Шикарный приём! Прямо в цель! 🔥";
+            document.getElementById('target-ring').style.borderColor = "#2ecc71";
+            setTimeout(() => {
+                startJuggleChallenge();
+            }, 1000);
+        } else {
+            serveActive = false;
+            cancelAnimationFrame(serveAnimId);
+            playErrorSound();
+            document.getElementById('serve-status').innerText = serveProgress < 0.72 ? "Слишком рано! Дождись мяча в круге!" : "Слишком поздно! Попробуй ещё раз!";
+            setTimeout(launchServeBall, 900);
+        }
+    }
+
+    // =========================================================================
+    // ЭТАП 3: ВОЛЕЙБОЛЬНЫЙ ЧЕЛЛЕНДЖ (НАБИВАНИЕ МЯЧА 17 РАЗ)
+    // =========================================================================
+    const SECRET_WORDS = "С ДНЁМ РОЖДЕНИЯ!!!"; // 17 символов
+    let juggleCount = 0;
+    let ball = { x: 0, y: 0, vx: 0, vy: 0, r: 46, isCake: false };
+    let titleTaps = 0;
+
+    function startJuggleChallenge() {
+        document.getElementById('serve-screen').classList.add('hidden');
+        document.getElementById('juggle-screen').classList.remove('hidden');
+        currentMode = 'juggle';
+        juggleCount = 0;
+        titleTaps = 0;
+        ball = {
+            x: width / 2,
+            y: height * 0.45,
+            vx: 0,
+            vy: -4,
+            r: 48,
+            isCake: false
+        };
+        updateSecretPhrase();
+        requestAnimationFrame(juggleLoop);
+    }
+
+    // Скрытый чит: 3 тапа по заголовку "Этап 3: Набей мяч 17 раз! 🏐"
+    function secretTitleTap() {
+        if (currentMode !== 'juggle' || ball.isCake) return;
+        titleTaps++;
+        if (titleTaps >= 3) {
+            juggleCount = 17;
+            updateSecretPhrase();
+            ball.isCake = true;
+            ball.vx = 0;
+            ball.vy = 0;
+            ball.x = width / 2;
+            ball.y = height * 0.52;
+            playSuccessSound();
+            document.getElementById('cake-transform-msg').classList.remove('hidden');
+        }
+    }
+
+    function updateSecretPhrase() {
+        let displayed = "";
+        for (let i = 0; i < SECRET_WORDS.length; i++) {
+            if (i < juggleCount) {
+                displayed += SECRET_WORDS[i];
+            } else {
+                displayed += SECRET_WORDS[i] === " " ? " " : "_";
+            }
+        }
+        document.getElementById('secret-phrase').innerText = displayed;
+        document.getElementById('juggle-count').innerText = juggleCount;
+    }
+
+    function handleJuggleTap(clientX, clientY) {
+        if (currentMode !== 'juggle' || ball.isCake) return;
+        const rect = canvas.getBoundingClientRect();
+        const tx = clientX - rect.left;
+        const ty = clientY - rect.top;
+
+        const dist = Math.hypot(tx - ball.x, ty - ball.y);
+        if (dist <= ball.r + 55) {
+            juggleCount++;
+            playBallHitSound(juggleCount);
+            ball.vy = -10.5;
+            ball.vx = (ball.x - tx) * 0.14 + (Math.random() - 0.5) * 3;
+            updateSecretPhrase();
+
+            if (juggleCount >= 17) {
+                ball.isCake = true;
+                ball.vx = 0;
+                ball.vy = 0;
+                ball.x = width / 2;
+                ball.y = height * 0.52;
+                playSuccessSound();
+                document.getElementById('cake-transform-msg').classList.remove('hidden');
+            }
+        }
+    }
+
+    canvas.addEventListener('touchstart', (e) => {
+        if (currentMode === 'juggle') {
+            e.preventDefault();
+            handleJuggleTap(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: false });
+
+    canvas.addEventListener('mousedown', (e) => {
+        if (currentMode === 'juggle') {
+            handleJuggleTap(e.clientX, e.clientY);
+        }
+    });
+
+    function juggleLoop() {
+        if (currentMode !== 'juggle') return;
+
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.fillStyle = '#1e2746';
+        ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = '#d35400';
+        ctx.fillRect(0, height - 60, width, 60);
+
+        if (!ball.isCake) {
+            ball.vy += 0.35;
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+
+            if (ball.x - ball.r < 0) {
+                ball.x = ball.r;
+                ball.vx *= -0.8;
+            } else if (ball.x + ball.r > width) {
+                ball.x = width - ball.r;
+                ball.vx *= -0.8;
+            }
+
+            if (ball.y + ball.r > height - 60) {
+                ball.y = height - 60 - ball.r;
+                ball.vy = -8.5;
+                ball.vx = (Math.random() - 0.5) * 4;
+                if (juggleCount > 0) {
+                    juggleCount--;
+                    playErrorSound();
+                    updateSecretPhrase();
+                }
+            }
+        }
+
+        ctx.font = '84px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ball.isCake ? '🎂' : '🏐', ball.x, ball.y);
+
+        requestAnimationFrame(juggleLoop);
+    }
+
+    // =========================================================================
+    // ЭТАП 4: АВТОШКОЛА + ВОЛЕЙБОЛ (РАННЕР)
+    // =========================================================================
+    let runnerScore = 0;
+    let playerLane = 1;
+    let playerX = 0;
+    let roadItems = [];
+    let roadOffset = 0;
+    let roadSpeed = 5.2;
+    let spawnTimer = 0;
+    let shakeTimer = 0;
+    let runnerBadgeTaps = 0;
+
+    function startRunner() {
+        document.getElementById('juggle-screen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        currentMode = 'runner';
+        runnerScore = 0;
+        roadSpeed = 5.2;
+        roadItems = [];
+        playerLane = 1;
+        playerX = laneWidth * 1 + laneWidth / 2;
+        runnerBadgeTaps = 0;
+        updateRunnerHud();
+        requestAnimationFrame(runnerLoop);
+    }
+
+    function updateRunnerHud() {
+        document.getElementById('runner-score').innerText = runnerScore;
+    }
+
+    // Скрытый чит: 3 тапа по плашке "🚗 Ученик" в правом верхнем углу
+    function secretRunnerTap() {
+        if (currentMode !== 'runner') return;
+        runnerBadgeTaps++;
+        if (runnerBadgeTaps >= 3) {
+            runnerScore = 17;
+            updateRunnerHud();
+            openFinalCard();
+        }
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (currentMode !== 'runner') return;
+        if ((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && playerLane > 0) {
+            playerLane--;
+            playTone(250, 360, 0.07);
+        } else if ((e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') && playerLane < 2) {
+            playerLane++;
+            playTone(250, 360, 0.07);
+        }
+    });
+
+    container.addEventListener('touchstart', (e) => {
+        if (currentMode !== 'runner') return;
+        if (e.target.id === 'sound-toggle' || e.target.id === 'runner-badge') return;
+        const touchX = e.touches[0].clientX - container.getBoundingClientRect().left;
+        if (touchX < width / 2 && playerLane > 0) {
+            playerLane--;
+            playTone(250, 360, 0.07);
+        } else if (touchX >= width / 2 && playerLane < 2) {
+            playerLane++;
+            playTone(250, 360, 0.07);
+        }
+    });
+
+    container.addEventListener('mousedown', (e) => {
+        if (currentMode !== 'runner') return;
+        if (e.target.id === 'sound-toggle' || e.target.id === 'runner-badge') return;
+        const clickX = e.clientX - container.getBoundingClientRect().left;
+        if (clickX < width / 2 && playerLane > 0) {
+            playerLane--;
+            playTone(250, 360, 0.07);
+        } else if (clickX >= width / 2 && playerLane < 2) {
+            playerLane++;
+            playTone(250, 360, 0.07);
+        }
+    });
+
+    function spawnRoadItem() {
+        const lane = Math.floor(Math.random() * 3);
+        const r = Math.random();
+        let type = 'ball';
+        if (r < 0.35) type = 'ball';
+        else if (r < 0.65) type = 'gift';
+        else if (r < 0.85) type = 'cone';
+        else type = 'pothole';
+
+        roadItems.push({
+            lane: lane,
+            x: lane * laneWidth + laneWidth / 2,
+            y: -50,
+            type: type
+        });
+    }
+
+    function drawCar(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.roundRect(-24, -42, 48, 88, 12);
+        ctx.fill();
+
+        ctx.fillStyle = '#3498db';
+        ctx.beginPath();
+        ctx.roundRect(-22, -45, 44, 85, 10);
+        ctx.fill();
+
+        ctx.fillStyle = '#2c3e50';
+        ctx.beginPath();
+        ctx.roundRect(-18, -25, 36, 18, 4);
+        ctx.roundRect(-18, 15, 36, 12, 4);
+        ctx.fill();
+
+        ctx.fillStyle = '#2980b9';
+        ctx.fillRect(-17, -5, 34, 18);
+
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(12, 6);
+        ctx.lineTo(-12, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#e74c3c';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 11px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('У', 0, 4);
+
+        ctx.fillStyle = '#f1c40f';
+        ctx.fillRect(-18, -46, 8, 4);
+        ctx.fillRect(10, -46, 8, 4);
+
+        ctx.restore();
+    }
+
+    function drawPothole(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = '#1a252f';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 26, 16, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#7f8c8d';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function runnerLoop() {
+        if (currentMode !== 'runner') return;
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.save();
+
+        if (shakeTimer > 0) {
+            ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+            shakeTimer--;
+        }
+
+        ctx.fillStyle = '#34495e';
+        ctx.fillRect(0, 0, width, height);
+
+        roadOffset = (roadOffset + roadSpeed) % 60;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([30, 30]);
+        ctx.lineDashOffset = -roadOffset;
+        for (let i = 1; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * laneWidth, 0);
+            ctx.lineTo(i * laneWidth, height);
+            ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        const targetX = playerLane * laneWidth + laneWidth / 2;
+        playerX += (targetX - playerX) * 0.25;
+        const playerY = height - 110;
+
+        spawnTimer++;
+        if (spawnTimer > Math.max(26, 52 - runnerScore * 1.1)) {
+            spawnRoadItem();
+            spawnTimer = 0;
+        }
+
+        for (let i = roadItems.length - 1; i >= 0; i--) {
+            let item = roadItems[i];
+            item.y += roadSpeed;
+
+            if (item.type === 'pothole') {
+                drawPothole(item.x, item.y);
+            } else {
+                ctx.font = '38px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const icon = item.type === 'ball' ? '🏐' : (item.type === 'gift' ? '🎁' : '🚧');
+                ctx.fillText(icon, item.x, item.y);
+            }
+
+            const dist = Math.hypot(playerX - item.x, playerY - item.y);
+            if (dist < 44) {
+                if (item.type === 'ball' || item.type === 'gift') {
+                    runnerScore++;
+                    roadSpeed += 0.14;
+                    playBallHitSound(runnerScore);
+                    updateRunnerHud();
+                    roadItems.splice(i, 1);
+
+                    if (runnerScore >= 17) {
+                        openFinalCard();
+                        return;
+                    }
+                } else {
+                    runnerScore = Math.max(0, runnerScore - 1);
+                    shakeTimer = 15;
+                    playErrorSound();
+                    updateRunnerHud();
+                    roadItems.splice(i, 1);
+                }
+                continue;
+            }
+
+            if (item.y > height + 50) {
+                roadItems.splice(i, 1);
+            }
+        }
+
+        drawCar(playerX, playerY);
+
+        ctx.restore();
+        requestAnimationFrame(runnerLoop);
+    }
+
+    // =========================================================================
+    // ЭТАП 5: ФИНАЛЬНАЯ ОТКРЫТКА И ФЕЙЕРВЕРК ВНИЗУ
+    // =========================================================================
+    function openFinalCard() {
+        currentMode = 'final';
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('final-screen').classList.remove('hidden');
+        playSuccessSound();
+        startFireworks();
+    }
+
+    function startFireworks() {
+        const fwCanvas = document.getElementById('fireworks-canvas');
+        const fwCtx = fwCanvas.getContext('2d');
+        fwCanvas.width = container.clientWidth;
+        fwCanvas.height = container.clientHeight * 0.55;
+
+        let particles = [];
+        let rockets = [];
+        const colors = ['#ff4757', '#ffa502', '#2ed573', '#1e90ff', '#eccc68', '#ff6b81', '#a29bfe'];
+
+        function launchRocket() {
+            rockets.push({
+                x: Math.random() * (fwCanvas.width * 0.8) + fwCanvas.width * 0.1,
+                y: fwCanvas.height,
+                vy: -(Math.random() * 4 + 6.5),
+                targetY: Math.random() * (fwCanvas.height * 0.45) + 30,
+                color: colors[Math.floor(Math.random() * colors.length)]
+            });
+        }
+
+        function explode(x, y, color) {
+            playFireworkBoom();
+            for (let i = 0; i < 45; i++) {
+                const angle = (Math.PI * 2 / 45) * i;
+                const speed = Math.random() * 4 + 1.5;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    alpha: 1,
+                    color: color
+                });
+            }
+        }
+
+        let fwTimer = 0;
+        function fwLoop() {
+            if (currentMode !== 'final') return;
+
+            fwCtx.globalCompositeOperation = 'destination-out';
+            fwCtx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+            fwCtx.fillRect(0, 0, fwCanvas.width, fwCanvas.height);
+            fwCtx.globalCompositeOperation = 'lighter';
+
+            fwTimer++;
+            if (fwTimer % 32 === 0) {
+                launchRocket();
+            }
+
+            for (let i = rockets.length - 1; i >= 0; i--) {
+                let r = rockets[i];
+                r.y += r.vy;
+                fwCtx.fillStyle = r.color;
+                fwCtx.beginPath();
+                fwCtx.arc(r.x, r.y, 3, 0, Math.PI * 2);
+                fwCtx.fill();
+
+                if (r.y <= r.targetY) {
+                    explode(r.x, r.y, r.color);
+                    rockets.splice(i, 1);
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.vy += 0.08;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.018;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                fwCtx.globalAlpha = p.alpha;
+                fwCtx.fillStyle = p.color;
+                fwCtx.beginPath();
+                fwCtx.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
+                fwCtx.fill();
+            }
+            fwCtx.globalAlpha = 1;
+            requestAnimationFrame(fwLoop);
+        }
+
+        launchRocket();
+        fwLoop();
+    }
+</script>
+</body>
+</html>
